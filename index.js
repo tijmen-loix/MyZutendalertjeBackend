@@ -52,10 +52,10 @@ app.get('/shifts/:code', async (req, res) => {
     res.json(rows)
 })
 
-app.put('/users/:code/uurloon', async (req, res) => {
-    const { code } = req.params
+app.put('/users/:userId/uurloon', async (req, res) => {
+    const { userId } = req.params
     const { uurloon } = req.body
-    await db.query('UPDATE users SET uurloon = ? WHERE code = ?', [uurloon, code])
+    await db.query('UPDATE users SET uurloon = ? WHERE id = ?', [uurloon, userId])
     res.json({ message: 'Uurloon aangepast' })
 })
 
@@ -88,17 +88,17 @@ app.get('/shifts', async (req, res ) => {
 
 app.post('/delete', async (req, res) => {
     const { id } = req.body
-    const { code } =req.body
-    await db.query('DELETE FROM shifts WHERE id = ? and code = ?', [id, code])
+    const { userId } =req.body
+    await db.query('DELETE FROM shifts WHERE id = ? and user_id = ?', [id, userId])
     res.json({ message: 'Shift verwijderd' })
 })
 
 app.patch ('/shifts/:id', async (req, res) => {
     const { id } = req.params
-    const { code, datum, startUur, eindUur } = req.body
+    const { userId, datum, startUur, eindUur } = req.body
     await db.query(
-        'UPDATE shifts SET datum = ?, startUur = ?, eindUur = ? WHERE id = ? and code = ?',
-        [datum, startUur, eindUur, id, code]
+        'UPDATE shifts SET datum = ?, startUur = ?, eindUur = ? WHERE id = ? and user_id = ?',
+        [datum, startUur, eindUur, id, userId]
     )
     res.json({ message: 'Shift aangepast' })
 })
