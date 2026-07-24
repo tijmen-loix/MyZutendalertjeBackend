@@ -20,31 +20,42 @@ const db = mysql.createPool({
 
 // Login endpoint
 app.post('/login', async (req, res) => {
-    const { code } = req.body
-    const [rows] = await db.query('SELECT * FROM users WHERE code = ?', [code])
+    const { email, wachtwoord } = req.body
+    const [rows] = await db.query('SELECT * FROM users WHERE wachtwoord = ? AND email = ?', [wachtwoord, email])
     if (rows.length === 0) {
         return res.status(401).json({ error: 'Ongeldige code' })
     }
     res.json(rows[0])
 })
 
+app.post('/register', async (req, res) => {
+    const {voornaam, naam, email, wachtwoord } = req.body
+    await db.query('INSERT INTO users (voornaam, naam, email, wachtwoord, uurloon) VALUES (?,?,?,?, 0) ', [voornaam, naam, email, wachtwoord])
+    const [rows] = await db.query('SELECT * FROM users WHERE wachtwoord = ? AND email = ?', [wachtwoord, email])
+    if (rows.length === 0) {
+        return res.status(401).json({ error: 'Ongeldige code' })
+    }
+    res.json(rows[0])
+})
+
+
 app.get('/shifts/:code', async (req, res) => {
     const { code } = req.params
     const [rows] = await db.query(
-        `SELECT id, code, 
+        `SELECT id, user_id, 
          DATE_FORMAT(datum, '%Y-%m-%d') as datum,
          startUur as startUur, 
          eindUur as eindUur 
-         FROM shifts WHERE code = ?`,
+         FROM shifts WHERE user_id = ?`,
         [code]
     )
     res.json(rows)
 })
 
-app.put('/users/:code/uurloon', async (req, res) => {
-    const { code } = req.params
+app.put('/users/:userId/uurloon', async (req, res) => {
+    const { userId } = req.params
     const { uurloon } = req.body
-    await db.query('UPDATE users SET uurloon = ? WHERE code = ?', [uurloon, code])
+    await db.query('UPDATE users SET uurloon = ? WHERE id = ?', [uurloon, userId])
     res.json({ message: 'Uurloon aangepast' })
 })
 
@@ -55,39 +66,39 @@ app.get('/users', async (req, res) => {
 })
 
 app.post('/shifts', async (req, res) => {
-    const { code, datum, startUur, eindUur } = req.body
+    const { id, datum, startUur, eindUur } = req.body
     await db.query(
-        'INSERT INTO shifts (code, datum, startUur, eindUur) VALUES (?, ?, ?, ?)',
-        [code, datum, startUur, eindUur]
+        'INSERT INTO shifts (user_id, datum, startUur, eindUur) VALUES (?, ?, ?, ?)',
+        [id, datum, startUur, eindUur]
     )
     res.json({ message: 'Shift toegevoegd' })
 })
 
 app.get('/shifts', async (req, res ) => {
     const [rows] = await db.query(
-        `SELECT s.id, s.code, 
+        `SELECT s.id, s.user_id,
         u.voornaam,
          DATE_FORMAT(s.datum, '%Y-%m-%d') as datum,
          s.startUur as startUur, 
          s.eindUur as eindUur 
-         FROM shifts s inner join users u on s.code = u.code`,
+         FROM shifts s inner join users u on s.user_id = u.id`,
     )
     res.json(rows)
 })
 
 app.post('/delete', async (req, res) => {
     const { id } = req.body
-    const { code } =req.body
-    await db.query('DELETE FROM shifts WHERE id = ? and code = ?', [id, code])
+    const { userId } =req.body
+    await db.query('DELETE FROM shifts WHERE id = ? and user_id = ?', [id, userId])
     res.json({ message: 'Shift verwijderd' })
 })
 
 app.patch ('/shifts/:id', async (req, res) => {
     const { id } = req.params
-    const { code, datum, startUur, eindUur } = req.body
+    const { userId, datum, startUur, eindUur } = req.body
     await db.query(
-        'UPDATE shifts SET datum = ?, startUur = ?, eindUur = ? WHERE id = ? and code = ?',
-        [datum, startUur, eindUur, id, code]
+        'UPDATE shifts SET datum = ?, startUur = ?, eindUur = ? WHERE id = ? and user_id = ?',
+        [datum, startUur, eindUur, id, userId]
     )
     res.json({ message: 'Shift aangepast' })
 })
